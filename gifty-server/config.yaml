@@ -1,0 +1,37 @@
+server:
+  port: 8080
+  mode: debug  # debug | release
+
+database:
+  host: 127.0.0.1
+  port: 3306
+  username: gifty
+  password: gifty123
+  dbname: gifty
+  charset: utf8mb4
+  max_idle_conns: 10
+  max_open_conns: 100
+
+redis:
+  addr: 127.0.0.1:6379
+  password: ""
+  db: 0
+
+jwt:
+  secret: gifty-secret-key-change-in-production
+  expire_hours: 72
+
+ai:
+  provider: openai  # openai | qwen
+  api_key: ""
+  base_url: "https://api.openai.com/v1"
+  model: "gpt-4o-mini"
+  max_tokens: 4096
+  timeout_seconds: 120
+
+upload:
+  path: ./uploads
+  max_size_mb: 10
+  allowed_types:
+    - image/jpeg
+    - image/png

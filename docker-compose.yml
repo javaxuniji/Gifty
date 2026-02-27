@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  gifty-server:
+    build:
+      context: ./gifty-server
+      dockerfile: Dockerfile
+    container_name: gifty-server
+    restart: always
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./gifty-server/config.yaml:/app/config.yaml
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - gifty-network
+    environment:
+      - GIN_MODE=release
+      - DATABASE_HOST=mysql
+      - REDIS_ADDR=redis:6379
+      - AI_BASE_URL=http://model-runner.docker.internal:12434/v1
+      - AI_API_KEY=local_dummy_key
+      - AI_MODEL=docker.io/ai/qwen3-vl:4B-Q8_K_XL
+    extra_hosts:
+      - "model-runner.docker.internal:host-gateway"
+
+  mysql:
+    image: mysql:8.0
+    container_name: gifty-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: gifty_root_secret
+      MYSQL_DATABASE: gifty
+      MYSQL_USER: gifty
+      MYSQL_PASSWORD: gifty123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - gifty-network
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: gifty-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - gifty-network
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gifty-web:
+    build:
+      context: ./gifty-web
+      dockerfile: Dockerfile
+    container_name: gifty-web
+    ports:
+      - "80:80"
+    depends_on:
+      - gifty-server
+    restart: unless-stopped
+    networks:
+      - gifty-network
+
+volumes:
+  mysql_data:
+  redis_data:
+
+
+networks:
+  gifty-network:
+    driver: bridge
